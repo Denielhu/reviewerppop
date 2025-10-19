@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>GE2507 OPM Reviewer — 30/100 Quiz</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    :root {
+      --accent: #ff6f91;
+      --card: #ffffff;
+      --bg: #f0f2f5;
+      --text: #1c1e21;
+    }
+  
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+  
+    .container-app {
+      width: 100%;
+      max-width: 420px; /* 📏 similar to Facebook login width */
+      padding: 20px;
+    }
+  
+    .card-main {
+      background: var(--card);
+      border-radius: 10px;
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+  
+    .logo {
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent);
+      text-align: center;
+      margin-bottom: 20px;
+    }
+  
+    .topic-title {
+      color: var(--accent);
+      font-weight: 700;
+      text-align: center;
+    }
+  
+    #cardQ {
+      min-height: 280px; /* 📏 compact and fixed like Facebook card */
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+  
+    .choice-btn {
+      text-align: left;
+      font-size: 15px;
+      border-radius: 6px;
+    }
+  
+    .choice-btn.correct { border: 2px solid #28a745; }
+    .choice-btn.wrong { border: 2px solid #dc3545; }
+  
+    .fade-in { animation: fadeIn .38s ease both; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: none; }
+    }
+  
+    .review-block { white-space: pre-wrap; }
+    .small-muted { color: #6c757d; font-size: 13px; }
+  
+    button {
+      border-radius: 6px;
+      font-weight: 500;
+    }
+  
+    .progress {
+      background-color: #e4e6eb;
+    }
+  
+    #progBar {
+      background-color: var(--accent);
+    }
+  </style>
+  
+</head>
+<body>
+  <div class="container container-app">
+    <div class="card-main">
+      <div class="d-flex align-items-start justify-content-between mb-3">
+        <div>
+          <div class="logo">Philpop — OPM Reviewer</div>
+
+      <div id="reviewArea" class="mb-3">
+        <div class="row g-3">
+          <div class="col-md-12">
+            <div class="p-3" style="border-radius:10px;background:linear-gradient(180deg,rgba(255,111,145,0.06),transparent)">
+              <h5 class="topic-title">Original Pilipino Music (OPM)</h5>
+              <div class="review-block" id="reviewText">Loading reviewer...</div>
+            </div>
+            <div class="mt-3 d-flex gap-2">
+              <button id="startBtn" class="btn btn-primary">Start Quiz</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="quizArea" style="display:none">
+        <div class="d-flex align-items-center justify-content-between mb-2">
+          <div><strong id="qCounter">1</strong>/30</div>
+          <div style="flex:1;margin:0 12px">
+            <div class="progress" style="height:14px;border-radius:10px"><div id="progBar" class="progress-bar" role="progressbar" style="width:0%"></div></div>
+          </div>
+          <div class="text-end">
+            <small id="scoreLive">Score: 0</small>
+          </div>
+        </div>
+
+        <div id="cardQ" class="card p-3 mb-3 card-main fade-in"></div>
+
+        <div class="d-flex justify-content-between">
+          <button id="prev" class="btn btn-outline-secondary">Previous</button>
+          <div>
+            <button id="next" class="btn btn-primary">Next</button>
+          </div>
+        </div>
+
+        <div class="mt-3 d-flex justify-content-between">
+          <div><button id="finish" class="btn btn-success">Finish Quiz</button></div>
+          <div><button id="reset" class="btn btn-outline-danger">Reset / New Random 30</button></div>
+        </div>
+
+        <div id="resultArea" class="mt-4"></div>
+      </div>
+
+      <div id="reviewResults" style="display:none" class="mt-4">
+        <div class="card p-3">
+          <h4>Review & Score</h4>
+          <p id="finalScore" class="fw-bold"></p>
+          <div id="answersList" class="mt-2"></div>
+          <div class="mt-3"><button id="retryBtn" class="btn btn-primary">Try Again (new random set)</button></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+<script>
+// --- Settings ---
+const TOTAL_POOL = 100;
+const SHOW_COUNT = 30;
+let poolQuestions = []; // will hold 100 items
+let quizSet = []; // 30 randomized indices
+let currentIdx = 0;
+let userAnswers = [];
+let score = 0;
+
+// --- Reviewer text (music-only handout) ---
+const reviewerText = `OPM (Original Pilipino Music) refers to music composed and performed by Filipino artists, typically in Filipino or English. It encompasses a wide range of genres and is a significant part of Filipino popular culture.
+
+Historical Evolution of OPM
+1. Early Foundations (1950s–1960s) – The modern roots of OPM began after World War II, when Filipino musicians blended Western musical styles with traditional Filipino melodies. The kundiman, a traditional Filipino love song, remained influential, often updated with modern arrangements, and radio and television provided platforms for artists to reach wider audiences.
+Examples:
+• Sylvia La Torre recorded over 300 songs, including Sa Kabukiran, Maalala Mo Kaya, and Waray-Waray. She also starred in radio and television shows, which helped popularize Filipino music.
+• Pilita Corrales was dubbed “Asia’s Queen of Songs” and became famous for hits like Kapantay Ay Langit and Dahil Sa Iyo, often performing with the signature “liyad” (backbending) pose.
+
+2. Golden Era (1970s) – This era marked the rise of OPM as a distinct genre, defined by the Manila Sound, a fusion of Filipino themes with Western pop, funk, and disco. It features upbeat tempos and catchy lyrics that won the hearts of Filipino audiences and made a lasting impact on the country’s pop music scene.
+Examples:
+• Hotdog was a band credited for songs such as Manila, Annie Batungbakal, and Pers Lab. Their lively disco-pop sound captured urban Filipino life and gained widespread popularity on radio and television.
+• VST & Company was an iconic disco band in the late 1970s, popularizing hit songs like Disco Fever, Awitin Mo, Isasayaw Ko, Magsayawan, and Rock Baby Rock.
+• APO Hiking Society was a musical group known for catchy harmonies and socially relatable lyrics. Their famous songs include Panalangin, Ewan, and Batang-bata Ka Pa.
+
+3. Rock Movement (1980s–1990s) – This period saw the rise of Filipino rock, blending alternative, experimental, and socially aware themes. Rock music became a voice of youth expression and rebellion.
+Examples:
+• The Dawn gained fame with songs Enveloped Ideas and Salamat. They disbanded in the early ‘90s but later reunited.
+• Eraserheads was often referred to as “The Beatles of the Philippines.” Some of their famous hits include Ang Huling El Bimbo and With a Smile.
+• Parokya ni Edgar became known for humorous and relatable lyrics in songs like Harana, Gitara, and Your Song.
+• Rivermaya blended rock with melodic and poetic lyrics in songs like 214, Balisong, and Liwanag sa Dilim.
+
+4. Pop Ballad Boom (1990s–2000s) – OPM leaned heavily on power ballads and love songs, showcasing singers with powerful voices that highlighted the emotional depth of Filipino music.
+Examples:
+• Regine Velasquez, the “Asia’s Songbird,” started her career in the 1980s but became a defining voice of the 1990s–2000s OPM with hits like Kailangan Ko’y Ikaw and Dadalhin.
+• Sarah Geronimo, the “Popstar Royalty,” gained fame in 2003 after winning Star for a Night. Her breakout ballad Forever’s Not Enough became one of the era’s defining OPM hits.
+
+5. Revival and Indie Rise (2000s–2010s) – A new wave of acoustic revivals, indie bands, and experimental acts emerged, pushing OPM into new styles while keeping Filipino identity intact.
+Examples:
+• MYMP (Make Your Momma Proud) popularized the acoustic revival in OPM with hits like Especially for You (originally by Kylie Minogue and Jason Donovan).
+• Up Dharma Down (UDD) modernized OPM by blending electronic, jazz, and alternative sounds. Tadhana became an indie anthem and inspired a new generation of artists.
+
+6. Global and OPM Wave (2010s–Present) – Filipino artists gained international attention, blending OPM with global styles and influencing pop culture through social media, streaming, and viral trends.
+Examples:
+• SB19 made history as the first Southeast Asian and Filipino act to be nominated for the Billboard Music Awards and to enter the Billboard Social 50 and Next Big Sound charts. Some of their popular tracks include MAPA, DUNGKA!, GENTO, and DAM.
+• BINI, hailed as the “Nation’s Girl Group” in the Philippines. Among their notable songs are Pantropiko, Salamin, Salamin, Lagi, and Karera.
+• Ben&Ben, known for tracks like Kathang Isip and Leaves, has performed at international festivals.
+`;
+
+document.getElementById('reviewText').textContent = reviewerText;
+
+// --- Build 100-question pool (based on handout content). We generate variations to reach 100 items.
+function makePool(){
+  const base = [
+    {q:'What does OPM stand for?', options:['Original Pilipino Music','Original Pop Music','Official Pilipino Melody','Only Pilipino Music'], correct:0},
+    {q:'Which traditional song form influenced OPM?', options:['Kundiman','Harana','Balitaw','Dandansoy'], correct:0},
+    {q:'Which artist recorded over 300 songs including Sa Kabukiran?', options:['Sylvia La Torre','Pilita Corrales','Regine Velasquez','Sarah Geronimo'], correct:0},
+    {q:'Who was dubbed "Asia\'s Queen of Songs"?', options:['Pilita Corrales','Sylvia La Torre','Jolina Magdangal','Regine Velasquez'], correct:0},
+    {q:'Which song is by Hotdog?', options:['Manila','Ang Huling El Bimbo','Tadhana','Kathang Isip'], correct:0},
+    {q:'Which band popularized disco in late 1970s?', options:['VST & Company','Eraserheads','Ben&Ben','SB19'], correct:0},
+    {q:'Which group is known for catchy harmonies and relatable lyrics?', options:['APO Hiking Society','Hotdog','The Dawn','MYMP'], correct:0},
+    {q:'Which era is associated with the Manila Sound?', options:['Golden Era (1970s)','Early Foundations','Pop Ballad Boom','Revival and Indie Rise'], correct:0},
+    {q:'Which band was called the "Beatles of the Philippines"?', options:['Eraserheads','Rivermaya','Parokya ni Edgar','The Dawn'], correct:0},
+    {q:'Which band sang "With a Smile"?', options:['Eraserheads','Rivermaya','Hotdog','VST & Company'], correct:0},
+    {q:'Which era saw the rise of Filipino rock?', options:['1980s–1990s','1950s–1960s','1970s','2000s–2010s'], correct:0},
+    {q:'Which singer is known as "Asia\'s Songbird"?', options:['Regine Velasquez','Sarah Geronimo','Pilita Corrales','Sylvia La Torre'], correct:0},
+    {q:'Which artist had the breakout ballad "Forever\'s Not Enough"?', options:['Sarah Geronimo','Regine Velasquez','Ben&Ben','SB19'], correct:0},
+    {q:'Which band created the indie anthem "Tadhana"?', options:['Up Dharma Down (UDD)','MYMP','Eraserheads','Rivermaya'], correct:0},
+    {q:'Which band performed "214"?', options:['Rivermaya','Eraserheads','Ben&Ben','The Dawn'], correct:0},
+    {q:'Which act made history on Billboard charts?', options:['SB19','BINI','Ben&Ben','APO Hiking Society'], correct:0},
+    {q:'Which modern band is known for "Kathang Isip"?', options:['Ben&Ben','UDD','Eraserheads','SB19'], correct:0},
+    {q:'Which band is recognized for "Panalangin" and "Ewan"?', options:['APO Hiking Society','Hotdog','VST & Company','Parokya ni Edgar'], correct:0},
+    {q:'Which era featured power ballads and love songs?', options:['Pop Ballad Boom (1990s–2000s)','Rock Movement','Golden Era','Revival and Indie Rise'], correct:0},
+    {q:'Which group popularized acoustic revival?', options:['MYMP','UDD','Ben&Ben','Hotdog'], correct:0}
+  ];
+
+  // Duplicate base with slight rewording/variants to reach 100 entries
+  const pool = [];
+  const transforms = [
+    q=>q,
+    q=>({q:q.q.replace('Which','Which early').replace('band','group'), options:q.options, correct:q.correct}),
+    q=>({q:q.q + ' (OPM question)', options:q.options, correct:q.correct}),
+    q=>({q:q.q.replace('Which','Who'), options:q.options, correct:q.correct}),
+    q=>({q:q.q.replace('Which','Which of the following'), options:q.options, correct:q.correct})
+  ];
+
+  let i=0;
+  while(pool.length < TOTAL_POOL){
+    const b = base[i % base.length];
+    const t = transforms[pool.length % transforms.length];
+    const item = t(b);
+    // slight shuffle options for variety but keep correct index mapping
+    const opts = item.options.slice();
+    const correctText = opts[item.correct];
+    // shuffle
+    for(let k=opts.length-1;k>0;k--){
+      const r=Math.floor(Math.random()*(k+1)); [opts[k],opts[r]]=[opts[r],opts[k]];
+    }
+    const newCorrect = opts.indexOf(correctText);
+    pool.push({q:item.q, options:opts, correct:newCorrect});
+    i++;
+  }
+  return pool;
+}
+
+poolQuestions = makePool();
+
+function pickRandom30(){
+  const indices = Array.from({length:poolQuestions.length},(_,i)=>i);
+  // shuffle
+  for(let i=indices.length-1;i>0;i--){
+    const r = Math.floor(Math.random()*(i+1)); [indices[i],indices[r]]=[indices[r],indices[i]];
+  }
+  return indices.slice(0,SHOW_COUNT);
+}
+
+function initQuiz(){
+  quizSet = pickRandom30();
+  currentIdx = 0; userAnswers = Array(SHOW_COUNT).fill(null); score=0;
+  document.getElementById('qCounter').textContent = '1';
+  document.getElementById('scoreLive').textContent = `Score: ${score}`;
+  updateProg();
+  renderQuestion();
+}
+
+function updateProg(){
+  const pct = Math.round((currentIdx/SHOW_COUNT)*100);
+  const bar = document.getElementById('progBar'); bar.style.width = pct+'%'; bar.textContent = `${pct}%`;
+}
+
+function renderQuestion(){
+  const card = document.getElementById('cardQ');
+  const idx = quizSet[currentIdx];
+  const item = poolQuestions[idx];
+  const qNum = currentIdx+1;
+  document.getElementById('qCounter').textContent = qNum;
+  let html = `<h5 class='mb-3'>${qNum}. ${item.q}</h5>`;
+  html += '<div class="list-group">';
+  item.options.forEach((opt,i)=>{
+    const id = `opt-${currentIdx}-${i}`;
+    html += `<button id='${id}' class='list-group-item list-group-item-action choice-btn' onclick="selectOption(${i})">${String.fromCharCode(65+i)}. ${opt}</button>`;
+  });
+  html += '</div>';
+  card.innerHTML = html;
+  // restore selection if exists
+  const ua = userAnswers[currentIdx];
+  if(ua!==null){
+    const el = document.getElementById(`opt-${currentIdx}-${ua}`);
+    if(el) el.classList.add('active');
+  }
+}
+
+window.selectOption = function(optIdx){
+  // record answer
+  userAnswers[currentIdx] = optIdx;
+  // highlight selection
+  const btns = document.querySelectorAll('#cardQ .choice-btn'); btns.forEach(b=>b.classList.remove('active','correct','wrong'));
+  const sel = document.getElementById(`opt-${currentIdx}-${optIdx}`);
+  sel.classList.add('active');
+  // immediate feedback: mark correct/wrong
+  const realIdx = poolQuestions[quizSet[currentIdx]].correct;
+  if(optIdx === realIdx){
+    sel.classList.add('correct');
+  } else {
+    sel.classList.add('wrong');
+    // also show the correct one
+    const correctEl = document.getElementById(`opt-${currentIdx}-${realIdx}`);
+    if(correctEl) correctEl.classList.add('correct');
+  }
+  // update score live (count correct so far)
+  score = userAnswers.reduce((acc,val,idx)=>{
+    if(val===null) return acc;
+    return acc + (val===poolQuestions[quizSet[idx]].correct ? 1:0);
+  },0);
+  document.getElementById('scoreLive').textContent = `Score: ${score}`;
+}
+
+// navigation
+document.getElementById('next').addEventListener('click', ()=>{
+  if(currentIdx < SHOW_COUNT-1){ currentIdx++; renderQuestion(); updateProg(); }
+});
+document.getElementById('prev').addEventListener('click', ()=>{
+  if(currentIdx > 0){ currentIdx--; renderQuestion(); updateProg(); }
+});
+
+// finish quiz
+document.getElementById('finish').addEventListener('click', ()=>{
+  // compute final score and show summary of wrong answers
+  const wrongs = [];
+  for(let i=0;i<SHOW_COUNT;i++){
+    const ua = userAnswers[i]; const real = poolQuestions[quizSet[i]].correct;
+    if(ua !== real) {
+      wrongs.push({i:i, q:poolQuestions[quizSet[i]].q, your:ua, correct:real, opts:poolQuestions[quizSet[i]].options});
+    }
+  }
+  const totalCorrect = SHOW_COUNT - wrongs.length;
+  const pct = Math.round((totalCorrect/SHOW_COUNT)*100);
+  let html = `<div class='p-3' style='background:linear-gradient(90deg, rgba(255,255,255,0.6), rgba(255,255,255,0.2));border-radius:10px'>`;
+  html += `<h4>Result: ${totalCorrect} / ${SHOW_COUNT} (${pct}%)</h4>`;
+  if(wrongs.length===0) html += `<div class='alert alert-success'>Perfect! You got all answers correct.</div>`;
+  else {
+    html += `<div class='alert alert-danger'>You got ${wrongs.length} wrong. Review below:</div>`;
+    html += `<div class='list-group'>`;
+    wrongs.forEach(w=>{
+      const yourText = w.your===null? 'No answer' : `${String.fromCharCode(65+w.your)}. ${w.opts[w.your]}`;
+      html += `<div class='list-group-item'><div><strong>Q${w.i+1}:</strong> ${w.q}</div><div class='small text-muted'>Your answer: ${yourText}</div><div class='small mt-1'>Correct: <strong>${String.fromCharCode(65+w.correct)}. ${w.opts[w.correct]}</strong></div></div>`;
+    });
+    html += `</div>`;
+  }
+  html += `</div>`;
+  document.getElementById('resultArea').innerHTML = html;
+
+  // show review results section with full list
+  document.getElementById('reviewResults').style.display = 'block';
+  document.getElementById('finalScore').textContent = `You scored ${totalCorrect} out of ${SHOW_COUNT} — ${pct}%`;
+
+  // build answers list (all 30)
+  const answersDiv = document.getElementById('answersList');
+  let listHtml = '<div class="list-group">';
+  for(let i=0;i<SHOW_COUNT;i++){
+    const idx = quizSet[i]; const pq = poolQuestions[idx];
+    const ua = userAnswers[i];
+    const yourText = ua===null? 'No answer' : `${String.fromCharCode(65+ua)}. ${pq.options[ua]}`;
+    const correctText = `${String.fromCharCode(65+pq.correct)}. ${pq.options[pq.correct]}`;
+    const rowClass = (ua===pq.correct)? 'list-group-item list-group-item-success' : 'list-group-item list-group-item-danger';
+    listHtml += `<div class='${rowClass}'><div><strong>Q${i+1}.</strong> ${pq.q}</div><div class='small text-muted'>Your: ${yourText}</div><div class='small'>Correct: <strong>${correctText}</strong></div></div>`;
+  }
+  listHtml += '</div>';
+  answersDiv.innerHTML = listHtml;
+  // hide quiz area to focus on review
+  document.getElementById('quizArea').style.display = 'none';
+});
+
+// reset / new random set
+document.getElementById('reset').addEventListener('click', ()=>{
+  if(!confirm('Reset and get a new random set of 30 questions?')) return;
+  quizSet = pickRandom30(); currentIdx=0; userAnswers = Array(SHOW_COUNT).fill(null); score=0; document.getElementById('scoreLive').textContent = `Score: ${score}`; updateProg(); renderQuestion(); document.getElementById('resultArea').innerHTML=''; document.getElementById('reviewResults').style.display='none';
+});
+
+// start / skip buttons
+document.getElementById('startBtn').addEventListener('click', ()=>{ document.getElementById('reviewArea').style.display='none'; document.getElementById('quizArea').style.display='block'; initQuiz(); });
+document.getElementById('skipBtn').addEventListener('click', ()=>{ document.getElementById('reviewArea').style.display='none'; document.getElementById('quizArea').style.display='block'; initQuiz(); });
+
+// retry button
+document.getElementById('retryBtn').addEventListener('click', ()=>{
+  document.getElementById('reviewResults').style.display = 'none'; document.getElementById('quizArea').style.display='block'; quizSet = pickRandom30(); currentIdx=0; userAnswers = Array(SHOW_COUNT).fill(null); score=0; document.getElementById('scoreLive').textContent = `Score: ${score}`; updateProg(); renderQuestion(); document.getElementById('resultArea').innerHTML='';
+});
+
+// initialize pool
+(function(){ poolQuestions = poolQuestions.length? poolQuestions : makePool(); })();
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
